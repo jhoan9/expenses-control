@@ -116,6 +116,13 @@ export const routes: Routes = [
             (m) => m.IntegrationsComponent
           ),
       },
+      {
+        path: 'integrations-ws',
+        loadComponent: () =>
+          import('./features/integrations-ws/integrations-ws.component').then(
+            (m) => m.IntegrationsWsComponent
+          ),
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
