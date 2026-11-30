@@ -123,6 +123,13 @@ export const routes: Routes = [
             (m) => m.IntegrationsWsComponent
           ),
       },
+      {
+        path: 'mcp-external',
+        loadComponent: () =>
+          import('./features/integrations-mcp-external/integrations-mcp-external.component').then(
+            (m) => m.IntegrationsMcpExternalComponent
+          ),
+      },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },
