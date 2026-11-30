@@ -22,6 +22,7 @@ import reportsRoutes from './modules/reports/reports.routes';
 import aiRoutes from './modules/ai/ai.routes';
 import quickEntryRoutes from './modules/quick-entry/quick-entry.routes';
 import integrationsRoutes from './modules/integrations/integrations.routes';
+import oauthRoutes from './modules/oauth/oauth.routes';
 import whatsappRoutes from './modules/whatsapp/whatsapp.routes';
 
 const app = express();
@@ -100,6 +101,7 @@ app.get('/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/oauth', oauthRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/accounts', accountsRoutes);
 app.use('/api/categories', categoriesRoutes);

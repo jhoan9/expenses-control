@@ -2,3 +2,12 @@
 pg_hba_custom.conf
 .env
 *.env
+
+backups/
+frontend/.agents/
+frontend/skills-lock.json
+frontend/src/app/features/auth/login.component.*
+frontend/src/app/features/auth/register/*
+frontend/src/app/features/auth/tokens.css
+icono.png
+imagen.png
