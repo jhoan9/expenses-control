@@ -176,7 +176,7 @@ import { FormBuilder, Validators } from '@angular/forms';
             <div class="form-group" *ngIf="shouldShowExchangeRate()">
               <label for="exchange-rate">Tasa de cambio</label>
               <input type="number" id="exchange-rate" formControlName="exchange_rate" placeholder="Ej: 4000" min="0.01" required />
-              <small>1 USD = {{ conversion_type === 'usd_to_cop' ? 'COP' : 'USD' }}$ COP</small>
+              <small>1 USD = {{ transferForm.get('conversion_type')?.value === 'usd_to_cop' ? 'COP' : 'USD' }}$ COP</small>
             </div>
 
             <div class="form-group tax-box">
