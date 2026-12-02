@@ -411,21 +411,39 @@ export class AccountsComponent implements OnInit {
   getConvertedAmount(): number {
     const amount = this.transferAmount;
     const rate = this.transferForm.get('exchange_rate')?.value;
+    let result: number;
     if (this.conversion_type === 'usd_to_cop') {
-      return rate ? amount * rate : amount;
+      result = rate ? amount * rate : amount;
     } else if (this.conversion_type === 'cop_to_usd') {
-      return rate ? amount / rate : amount;
+      result = rate ? amount / rate : amount;
+    } else {
+      result = amount;
     }
-    return amount;
+    console.log('DEBUG getConvertedAmount:', {
+      amount,
+      rate,
+      conversion_type: this.conversion_type,
+      result,
+      operation: rate ? (this.conversion_type === 'usd_to_cop' ? 'MULTIPLY' : 'DIVIDE') : 'NO_RATE'
+    });
+    return result;
   }
 
   getConvertedCurrency(): 'USD' | 'COP' {
+    let result: 'USD' | 'COP';
     if (this.conversion_type === 'usd_to_cop') {
-      return 'COP';
+      result = 'COP';
     } else if (this.conversion_type === 'cop_to_usd') {
-      return 'USD';
+      result = 'USD';
+    } else {
+      result = this.transferCurrency;
     }
-    return this.transferCurrency;
+    console.log('DEBUG getConvertedCurrency:', {
+      conversion_type: this.conversion_type,
+      transferCurrency: this.transferCurrency,
+      result
+    });
+    return result;
   }
 
   submitTransfer(): void {
