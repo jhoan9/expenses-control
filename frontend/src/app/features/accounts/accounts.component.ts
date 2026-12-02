@@ -176,7 +176,7 @@ import { FormBuilder, Validators } from '@angular/forms';
             <div class="form-group" *ngIf="conversion_type !== 'none'">
               <label for="exchange-rate">Tasa de cambio</label>
               <input type="number" id="exchange-rate" formControlName="exchange_rate" placeholder="Ej: 4000" min="0.01" required />
-              <small>1 USD = {{ conversion_type === 'usd_to_cop' ? exchange_rate : exchange_rate }}$ COP</small>
+              <small>1 USD = {{ conversion_type === 'usd_to_cop' ? (transferForm.get('exchange_rate')?.value || 0) : (transferForm.get('exchange_rate')?.value || 0) }}$ COP</small>
             </div>
 
             <div class="form-group tax-box">
@@ -274,7 +274,7 @@ export class AccountsComponent implements OnInit {
 
   // Campos nuevos para conversión de moneda
   conversion_type: 'none' | 'usd_to_cop' | 'cop_to_usd' = 'none';
-  exchange_rate: number = 4000; // Tasa por defecto
+  exchange_rate!: number;
   transferCurrency: 'USD' | 'COP' = 'COP';
 
   constructor(
@@ -296,7 +296,7 @@ export class AccountsComponent implements OnInit {
       applies_four_x_thousand: [false],
       description: [''],
       conversion_type: ['none', [Validators.required]],
-      exchange_rate: [4000, [Validators.required, Validators.min(0.01)]],
+      exchange_rate: [null, [Validators.required, Validators.min(0.01)]],
     });
     this.abonoForm = this.fb.group({
       from_account_id: [null, [Validators.required]],
@@ -364,7 +364,6 @@ export class AccountsComponent implements OnInit {
       applies_four_x_thousand: false,
       description: '',
       conversion_type: 'none',
-      exchange_rate: 4000,
     });
     this.showTransferModal = true;
   }
@@ -377,10 +376,11 @@ export class AccountsComponent implements OnInit {
   // Calcular el monto convertido
   getConvertedAmount(): number {
     const amount = this.transferAmount;
+    const rate = this.transferForm.get('exchange_rate')?.value;
     if (this.conversion_type === 'usd_to_cop') {
-      return amount * this.exchange_rate;
+      return rate ? amount * rate : amount;
     } else if (this.conversion_type === 'cop_to_usd') {
-      return amount / this.exchange_rate;
+      return rate ? amount / rate : amount;
     }
     return amount;
   }
@@ -411,7 +411,7 @@ export class AccountsComponent implements OnInit {
       description: formValue.description,
       date: formValue.date,
       conversion_type: this.conversion_type,
-      exchange_rate: this.exchange_rate,
+      exchange_rate: this.transferForm.get('exchange_rate')?.value,
       conversion_currency: targetCurrency,
       from_currency: this.transferCurrency,
     };
