@@ -360,7 +360,16 @@ export class AccountsComponent implements OnInit {
     const toAccount = this.accounts.find(a => a.id === this.transferForm.get('to_account_id')?.value);
     const fromCurrency = this.transferForm.get('currency')?.value || 'COP';
     const toCurrency = toAccount ? toAccount.currency : 'COP';
-    return conversionType !== 'none' && fromCurrency !== toCurrency;
+    const show = conversionType !== 'none' && fromCurrency !== toCurrency;
+    console.log('DEBUG shouldShowExchangeRate:', {
+      conversionType,
+      toAccountId: this.transferForm.get('to_account_id')?.value,
+      toAccountCurrency: toCurrency,
+      fromCurrency,
+      currenciesDifferent: fromCurrency !== toCurrency,
+      showExchangeRate: show
+    });
+    return show;
   }
 
   openTransfer(account: any): void {
@@ -373,6 +382,13 @@ export class AccountsComponent implements OnInit {
       applies_four_x_thousand: false,
       description: '',
       conversion_type: 'none',
+    });
+    console.log('DEBUG openTransfer:', {
+      transferFromId: account.id,
+      transferFromName: account.name,
+      transferFromCurrency: account.currency,
+      transferFormValue: this.transferForm.value,
+      allAccountsCurrencies: this.accounts.map(a => ({ id: a.id, name: a.name, currency: a.currency }))
     });
     this.showTransferModal = true;
   }
@@ -424,6 +440,15 @@ export class AccountsComponent implements OnInit {
       conversion_currency: targetCurrency,
       from_currency: this.transferCurrency,
     };
+
+    console.log('DEBUG submitTransfer:', {
+      transferFromId: this.transferFromId,
+      transferFromName: this.transferFromName,
+      formValue,
+      convertedAmount,
+      targetCurrency,
+      transferData
+    });
 
     this.api.post(`/accounts/${this.transferFromId}/transfer`, transferData).subscribe({
       next: () => {
