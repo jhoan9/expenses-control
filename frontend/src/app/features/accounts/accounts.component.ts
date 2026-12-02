@@ -173,10 +173,10 @@ import { FormBuilder, Validators } from '@angular/forms';
               </select>
             </div>
 
-            <div class="form-group" *ngIf="conversion_type !== 'none'">
+            <div class="form-group" *ngIf="shouldShowExchangeRate()">
               <label for="exchange-rate">Tasa de cambio</label>
               <input type="number" id="exchange-rate" formControlName="exchange_rate" placeholder="Ej: 4000" min="0.01" required />
-              <small>1 USD = {{ conversion_type === 'usd_to_cop' ? (transferForm.get('exchange_rate')?.value || 0) : (transferForm.get('exchange_rate')?.value || 0) }}$ COP</small>
+              <small>1 USD = {{ conversion_type === 'usd_to_cop' ? 'COP' : 'USD' }}$ COP</small>
             </div>
 
             <div class="form-group tax-box">
@@ -348,10 +348,19 @@ export class AccountsComponent implements OnInit {
     return this.transferForm.controls;
   }
 
-  // Obtener la moneda de la cuenta de transferencia
+  // Obtener la moneda de la cuenta de transferencia destino
   getTransferCurrency(): string {
     const toAccount = this.accounts.find(a => a.id === this.transferForm.value.to_account_id);
     return toAccount ? toAccount.currency : 'COP';
+  }
+
+  // Determinar si mostrar el campo de tasa de cambio
+  shouldShowExchangeRate(): boolean {
+    const conversionType = this.transferForm.get('conversion_type')?.value;
+    const toAccount = this.accounts.find(a => a.id === this.transferForm.get('to_account_id')?.value);
+    const fromCurrency = this.transferForm.get('currency')?.value || 'COP';
+    const toCurrency = toAccount ? toAccount.currency : 'COP';
+    return conversionType !== 'none' && fromCurrency !== toCurrency;
   }
 
   openTransfer(account: any): void {
