@@ -180,6 +180,12 @@ import { FormBuilder, Validators } from '@angular/forms';
               <small>1 USD = {{ transferForm.get('conversion_type')?.value === 'usd_to_cop' ? 'COP' : 'USD' }}$ COP</small>
             </div>
 
+            <div class="form-group" *ngIf="shouldShowExchangeRate()">
+              <label>Valor convertido</label>
+              <strong>{{ formatCurrency(getConvertedAmount(), getConvertedCurrency()) }}</strong>
+              <small>{{ conversion_type === 'cop_to_usd' ? 'Dividiendo valor a enviar sobre tasa de cambio' : 'Valor a enviar multiplicado por tasa de cambio' }}</small>
+            </div>
+
             <div class="form-group tax-box">
               <label class="checkbox-label">
                 <input type="checkbox" formControlName="applies_four_x_thousand" />
@@ -413,7 +419,7 @@ export class AccountsComponent implements OnInit {
     return amount;
   }
 
-  getConvertedCurrency(): string {
+  getConvertedCurrency(): 'USD' | 'COP' {
     if (this.conversion_type === 'usd_to_cop') {
       return 'COP';
     } else if (this.conversion_type === 'cop_to_usd') {
