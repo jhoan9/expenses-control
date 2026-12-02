@@ -357,17 +357,19 @@ export class AccountsComponent implements OnInit {
   // Determinar si mostrar el campo de tasa de cambio
   shouldShowExchangeRate(): boolean {
     const conversionType = this.transferForm.get('conversion_type')?.value;
-    const toAccount = this.accounts.find(a => a.id === this.transferForm.get('to_account_id')?.value);
+    const toAccountId = Number(this.transferForm.get('to_account_id')?.value);
+    const toAccount = this.accounts.find(a => Number(a.id) === toAccountId);
     const fromCurrency = this.transferForm.get('currency')?.value || 'COP';
     const toCurrency = toAccount ? toAccount.currency : 'COP';
     const show = conversionType !== 'none' && fromCurrency !== toCurrency;
     console.log('DEBUG shouldShowExchangeRate:', {
       conversionType,
-      toAccountId: this.transferForm.get('to_account_id')?.value,
+      toAccountId,
       toAccountCurrency: toCurrency,
       fromCurrency,
       currenciesDifferent: fromCurrency !== toCurrency,
-      showExchangeRate: show
+      showExchangeRate: show,
+      foundAccount: toAccount ? { id: toAccount.id, name: toAccount.name, currency: toAccount.currency } : null
     });
     return show;
   }
