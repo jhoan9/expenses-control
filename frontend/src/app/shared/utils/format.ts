@@ -1,5 +1,5 @@
-export function formatCurrency(value: number): string {
-  if (value === undefined || value === null) return '$0';
+export function formatCurrency(value: number, currency: 'USD' | 'COP' = 'COP', exchangeRate: number = 1): string {
+  if (value === undefined || value === null) return currency === 'USD' ? ConvertoUSDToCOP(0, exchangeRate) : '0';
 
   let role = '';
   try {
@@ -7,21 +7,39 @@ export function formatCurrency(value: number): string {
     role = user.role || '';
   } catch {}
 
+  // Si la moneda es USD, convertir a COP usando la tasa definida
+  const actualCurrency = currency === 'USD' ? 'COP' : currency;
+
   if (role === 'ji01') {
+    // Rol ji01: mantener precisión absoluta (8 decimales)
+    const convertedValue = currency === 'USD' ? value * exchangeRate : value;
     return new Intl.NumberFormat('es-CO', {
       style: 'currency',
       currency: 'COP',
       minimumFractionDigits: 0,
       maximumFractionDigits: 8,
-    }).format(value);
+    }).format(convertedValue);
   }
 
+  // Formato estándar para usuarios normales
+  const convertedValue = currency === 'USD' ? value * exchangeRate : value;
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
     currency: 'COP',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(value);
+  }).format(convertedValue);
+}
+
+// Función auxiliar para convertir USD a COP
+function ConvertoUSDToCOP(value: number, exchangeRate: number): string {
+  const converted = value * exchangeRate;
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(converted);
 }
 
 export function todayLocal(): string {

@@ -30,10 +30,10 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
           <h3>{{ account.name }}</h3>
           <p class="account-type">{{ getAccountTypeLabel(account.type) }}</p>
           <p class="account-balance" [class.debt]="account.type === 'credit_card'">
-            {{ account.type === 'credit_card' ? 'Debe: ' + formatCurrency(account.balance) : formatCurrency(account.balance) }}
+            {{ account.type === 'credit_card' ? 'Debe: ' + formatCurrency(account.balance, account.currency) : formatCurrency(account.balance, account.currency) }}
           </p>
           <p class="account-available" *ngIf="account.type === 'credit_card' && availableCredit(account) > 0">
-            Disponible: {{ formatCurrency(availableCredit(account)) }} de {{ formatCurrency(account.credit_limit) }}
+            Disponible: {{ formatCurrency(availableCredit(account), account.currency) }} de {{ formatCurrency(account.credit_limit, account.currency) }}
           </p>
           <div class="account-actions-row">
             <button class="btn-action" (click)="openMovements(account)"><app-icon name="list" /> Movimientos</button>
@@ -76,6 +76,14 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               </select>
             </div>
 
+            <div class="form-group">
+              <label for="currency">Moneda</label>
+              <select id="currency" formControlName="currency">
+                <option value="USD">Dólar estadounidense (USD)</option>
+                <option value="COP">Peso colombiano (COP)</option>
+                <option value="other">Otro</option>
+              </select>
+            </div>
             <div class="form-group">
               <label for="balance">{{ editingId ? 'Saldo Actual' : (form.value.type === 'credit_card' ? 'Deuda Actual' : 'Saldo Inicial') }}</label>
               <app-currency-input id="balance" formControlName="balance" placeholder="0" />
@@ -265,6 +273,7 @@ export class AccountsComponent implements OnInit {
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(100)]],
       type: ['', [Validators.required]],
+      currency: ['USD', [Validators.required]],
       balance: [0, [Validators.required]],
       credit_limit: [0],
     });
