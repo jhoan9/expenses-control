@@ -1,16 +1,18 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
-import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
-import { formatCurrency, todayLocal } from '../../shared/utils/format';
 import { ToastService } from '../../core/toast/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { formatCurrency, todayLocal } from '../../shared/utils/format';
+import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { FormBuilder, Validators } from '@angular/forms';
 
 @Component({
   selector: 'app-accounts',
   standalone: true,
-  imports: [IconComponent, CommonModule, ReactiveFormsModule, CurrencyInputComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, IconComponent],
   template: `
     <div class="page">
       <div class="page-header">
@@ -84,6 +86,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <option value="other">Otro</option>
               </select>
             </div>
+
             <div class="form-group">
               <label for="balance">{{ editingId ? 'Saldo Actual' : (form.value.type === 'credit_card' ? 'Deuda Actual' : 'Saldo Inicial') }}</label>
               <app-currency-input id="balance" formControlName="balance" placeholder="0" />
@@ -112,7 +115,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             <button class="btn-close" (click)="closeMovementsModal()">&times;</button>
           </div>
           <div class="modal-body">
-            <div class="movements-list" *ngIf="movements.length > 0; else noMovements">
+            <div class="movements-list" *ngIf="movements.length > 0">
               <div class="movement-item" *ngFor="let mov of movements" [class.movement-income]="isIncomeType(mov.type)" [class.movement-expense]="isExpenseType(mov.type)">
                 <div class="movement-info">
                   <span class="movement-type-badge" [class]="'type-' + mov.type">{{ getTypeLabel(mov.type) }}</span>
@@ -121,25 +124,15 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 </div>
                 <div class="movement-amounts">
                   <span class="movement-amount" [class.positive]="isIncomeType(mov.type)" [class.negative]="isExpenseType(mov.type)">
-                    {{ isIncomeType(mov.type) ? '+' : '-' }}{{ formatCurrency(mov.amount) }}
+                    {{ isIncomeType(mov.type) ? '+' : '-' }}{{ formatCurrency(mov.amount, mov.currency) }}
                   </span>
-                  <small class="movement-balance">Saldo: {{ formatCurrency(mov.balance_after) }}</small>
+                  <small class="movement-balance">Saldo: {{ formatCurrency(mov.balance_after, mov.currency) }}</small>
                 </div>
               </div>
             </div>
-            <div class="pagination" *ngIf="movementsTotalPages > 1">
-              <span class="page-info">
-                Mostrando {{ movementsPageFirst }}–{{ movementsPageLast }} de {{ movementsTotal }} · Página {{ movementsPage }} de {{ movementsTotalPages }}
-              </span>
-              <div class="page-buttons">
-                <button class="btn-mini" (click)="loadMovements(movementsPage - 1)" [disabled]="movementsPage <= 1">← Anterior</button>
-                <button class="btn-mini page-num" *ngFor="let p of movementsPageNumbers" [class.active]="p === movementsPage" (click)="loadMovements(p)">{{ p }}</button>
-                <button class="btn-mini" (click)="loadMovements(movementsPage + 1)" [disabled]="movementsPage >= movementsTotalPages">Siguiente →</button>
-              </div>
+            <div class="no-movements" *ngIf="!movements.length">
+              <p>No hay movimientos en esta cuenta</p>
             </div>
-            <ng-template #noMovements>
-              <p class="no-data">No hay movimientos en esta cuenta</p>
-            </ng-template>
           </div>
         </div>
       </div>
@@ -157,7 +150,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               <label for="to-account">Cuenta Destino</label>
               <select id="to-account" formControlName="to_account_id">
                 <option value="">Seleccionar cuenta</option>
-                <option *ngFor="let acc of transferTargets" [value]="acc.id">{{ acc.name }}</option>
+                <option *ngFor="let acc of transferTargets" [value]="acc.id">{{ acc.name }} ({{ formatCurrency(acc.balance, acc.currency) }})</option>
               </select>
             </div>
 
@@ -171,14 +164,29 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               <input id="transfer-date" type="date" formControlName="date" />
             </div>
 
+            <div class="form-group">
+              <label>Tipo de conversión</label>
+              <select formControlName="conversion_type">
+                <option value="none">Sin conversión (mismo moneda)</option>
+                <option value="usd_to_cop">USD → COP (Convertir a Pesos)</option>
+                <option value="cop_to_usd">COP → USD (Convertir a Dólares)</option>
+              </select>
+            </div>
+
+            <div class="form-group" *ngIf="conversion_type !== 'none'">
+              <label for="exchange-rate">Tasa de cambio</label>
+              <input type="number" id="exchange-rate" formControlName="exchange_rate" placeholder="Ej: 4000" min="0.01" required />
+              <small>1 USD = {{ conversion_type === 'usd_to_cop' ? exchange_rate : exchange_rate }}$ COP</small>
+            </div>
+
             <div class="form-group tax-box">
               <label class="checkbox-label">
                 <input type="checkbox" formControlName="applies_four_x_thousand" />
                 <span>Aplicar 4x1000</span>
               </label>
               <div class="tax-preview" *ngIf="fourXThousandTax > 0">
-                <span>Impuesto 4x1000: {{ formatCurrency(fourXThousandTax) }}</span>
-                <span class="tax-total">Total a debitar: {{ formatCurrency(fourXThousandTax + transferAmount) }}</span>
+                <span>Impuesto 4x1000: {{ formatCurrency(fourXThousandTax, transferCurrency) }}</span>
+                <span class="tax-total">Total a debitar: {{ formatCurrency(fourXThousandTax + transferAmount, transferCurrency) }}</span>
               </div>
             </div>
 
@@ -210,7 +218,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
               <label for="abono-from">Desde la Cuenta</label>
               <select id="abono-from" formControlName="from_account_id">
                 <option value="">Seleccionar cuenta</option>
-                <option *ngFor="let acc of abonoSources" [value]="acc.id">{{ acc.name }} ({{ formatCurrency(acc.balance) }})</option>
+                <option *ngFor="let acc of abonoSources" [value]="acc.id">{{ acc.name }} ({{ formatCurrency(acc.balance, acc.currency) }})</option>
               </select>
             </div>
 
@@ -233,8 +241,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
           </form>
         </div>
       </div>
-    </div>
-  `
+  `,
 })
 export class AccountsComponent implements OnInit {
   formatCurrency = formatCurrency;
@@ -244,17 +251,17 @@ export class AccountsComponent implements OnInit {
   editingId: number | null = null;
   originalType: string = '';
   saving = false;
-  form: FormGroup;
+  form: any;
 
   showTransferModal = false;
   transferFromId: number | null = null;
   transferFromName = '';
-  transferForm: FormGroup;
+  transferForm: any;
 
   showAbonoModal = false;
   abonoCardId: number | null = null;
   abonoCardName = '';
-  abonoForm: FormGroup;
+  abonoForm: any;
 
   showMovementsModal = false;
   movementsAccountId: number | null = null;
@@ -264,6 +271,11 @@ export class AccountsComponent implements OnInit {
   movementsPageSize = 20;
   movementsTotal = 0;
   movementsTotalPages = 1;
+
+  // Campos nuevos para conversión de moneda
+  conversion_type: 'none' | 'usd_to_cop' | 'cop_to_usd' = 'none';
+  exchange_rate: number = 4000; // Tasa por defecto
+  transferCurrency: 'USD' | 'COP' = 'COP';
 
   constructor(
     private api: ApiService,
@@ -283,6 +295,8 @@ export class AccountsComponent implements OnInit {
       date: [todayLocal(), [Validators.required]],
       applies_four_x_thousand: [false],
       description: [''],
+      conversion_type: ['none', [Validators.required]],
+      exchange_rate: [4000, [Validators.required, Validators.min(0.01)]],
     });
     this.abonoForm = this.fb.group({
       from_account_id: [null, [Validators.required]],
@@ -330,6 +344,16 @@ export class AccountsComponent implements OnInit {
     }
   }
 
+  get transferFormControls() {
+    return this.transferForm.controls;
+  }
+
+  // Obtener la moneda de la cuenta de transferencia
+  getTransferCurrency(): string {
+    const toAccount = this.accounts.find(a => a.id === this.transferForm.value.to_account_id);
+    return toAccount ? toAccount.currency : 'COP';
+  }
+
   openTransfer(account: any): void {
     this.transferFromId = account.id;
     this.transferFromName = account.name;
@@ -339,6 +363,8 @@ export class AccountsComponent implements OnInit {
       date: todayLocal(),
       applies_four_x_thousand: false,
       description: '',
+      conversion_type: 'none',
+      exchange_rate: 4000,
     });
     this.showTransferModal = true;
   }
@@ -348,10 +374,49 @@ export class AccountsComponent implements OnInit {
     this.transferFromId = null;
   }
 
+  // Calcular el monto convertido
+  getConvertedAmount(): number {
+    const amount = this.transferAmount;
+    if (this.conversion_type === 'usd_to_cop') {
+      return amount * this.exchange_rate;
+    } else if (this.conversion_type === 'cop_to_usd') {
+      return amount / this.exchange_rate;
+    }
+    return amount;
+  }
+
+  getConvertedCurrency(): string {
+    if (this.conversion_type === 'usd_to_cop') {
+      return 'COP';
+    } else if (this.conversion_type === 'cop_to_usd') {
+      return 'USD';
+    }
+    return this.transferCurrency;
+  }
+
   submitTransfer(): void {
     if (this.transferForm.invalid) return;
     this.saving = true;
-    this.api.post(`/accounts/${this.transferFromId}/transfer`, this.transferForm.value).subscribe({
+
+    const formValue = this.transferForm.value;
+
+    // Calcular monto convertido
+    const convertedAmount = this.getConvertedAmount();
+    const targetCurrency = this.getConvertedCurrency();
+
+    const transferData = {
+      to_account_id: formValue.to_account_id,
+      amount: convertedAmount,
+      applies_four_x_thousand: formValue.applies_four_x_thousand,
+      description: formValue.description,
+      date: formValue.date,
+      conversion_type: this.conversion_type,
+      exchange_rate: this.exchange_rate,
+      conversion_currency: targetCurrency,
+      from_currency: this.transferCurrency,
+    };
+
+    this.api.post(`/accounts/${this.transferFromId}/transfer`, transferData).subscribe({
       next: () => {
         this.loadAccounts();
         this.closeTransferModal();
@@ -390,7 +455,7 @@ export class AccountsComponent implements OnInit {
 
   openModal(): void {
     this.editingId = null;
-    this.form.reset({ name: '', type: '', balance: 0, credit_limit: 0 });
+    this.form.reset({ name: '', type: '', currency: 'USD', balance: 0, credit_limit: 0 });
     this.form.get('balance')?.enable();
     this.showModal = true;
   }
@@ -398,14 +463,12 @@ export class AccountsComponent implements OnInit {
   closeModal(): void {
     this.showModal = false;
     this.editingId = null;
-    this.form.get('balance')?.enable();
   }
 
   editAccount(account: any): void {
     this.editingId = account.id;
     this.originalType = account.type;
-    this.form.get('balance')?.enable();
-    this.form.patchValue({ name: account.name, type: account.type, balance: account.balance, credit_limit: account.credit_limit || 0 });
+    this.form.patchValue({ name: account.name, type: account.type, currency: account.currency, balance: account.balance, credit_limit: account.credit_limit || 0 });
     this.form.get('balance')?.disable();
     this.showModal = true;
   }
@@ -415,6 +478,7 @@ export class AccountsComponent implements OnInit {
     this.saving = true;
 
     const formValue = { ...this.form.value };
+
     if (this.form.get('balance')?.disabled) {
       formValue.balance = this.form.get('balance')?.value;
     }
