@@ -4,6 +4,7 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { CurrencyInputComponent } from '../../shared/components/currency-input/currency-input.component';
 import { formatCurrency, todayLocal } from '../../shared/utils/format';
 import { takeUntil } from 'rxjs/operators';
 import { Subject } from 'rxjs';
@@ -12,7 +13,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 @Component({
   selector: 'app-accounts',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, IconComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, IconComponent, CurrencyInputComponent],
   template: `
     <div class="page">
       <div class="page-header">
