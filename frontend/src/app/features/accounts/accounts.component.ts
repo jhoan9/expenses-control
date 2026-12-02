@@ -411,10 +411,11 @@ export class AccountsComponent implements OnInit {
   getConvertedAmount(): number {
     const amount = this.transferAmount;
     const rate = this.transferForm.get('exchange_rate')?.value;
+    const conversionType = this.transferForm.get('conversion_type')?.value;
     let result: number;
-    if (this.conversion_type === 'usd_to_cop') {
+    if (conversionType === 'usd_to_cop') {
       result = rate ? amount * rate : amount;
-    } else if (this.conversion_type === 'cop_to_usd') {
+    } else if (conversionType === 'cop_to_usd') {
       result = rate ? amount / rate : amount;
     } else {
       result = amount;
@@ -422,24 +423,25 @@ export class AccountsComponent implements OnInit {
     console.log('DEBUG getConvertedAmount:', {
       amount,
       rate,
-      conversion_type: this.conversion_type,
+      conversion_type: conversionType,
       result,
-      operation: rate ? (this.conversion_type === 'usd_to_cop' ? 'MULTIPLY' : 'DIVIDE') : 'NO_RATE'
+      operation: rate ? (conversionType === 'usd_to_cop' ? 'MULTIPLY' : 'DIVIDE') : 'NO_RATE'
     });
     return result;
   }
 
   getConvertedCurrency(): 'USD' | 'COP' {
+    const conversionType = this.transferForm.get('conversion_type')?.value;
     let result: 'USD' | 'COP';
-    if (this.conversion_type === 'usd_to_cop') {
+    if (conversionType === 'usd_to_cop') {
       result = 'COP';
-    } else if (this.conversion_type === 'cop_to_usd') {
+    } else if (conversionType === 'cop_to_usd') {
       result = 'USD';
     } else {
       result = this.transferCurrency;
     }
     console.log('DEBUG getConvertedCurrency:', {
-      conversion_type: this.conversion_type,
+      conversion_type: conversionType,
       transferCurrency: this.transferCurrency,
       result
     });
@@ -462,7 +464,7 @@ export class AccountsComponent implements OnInit {
       applies_four_x_thousand: formValue.applies_four_x_thousand,
       description: formValue.description,
       date: formValue.date,
-      conversion_type: this.conversion_type,
+      conversion_type: this.transferForm.get('conversion_type')?.value,
       exchange_rate: this.transferForm.get('exchange_rate')?.value,
       conversion_currency: targetCurrency,
       from_currency: this.transferCurrency,
