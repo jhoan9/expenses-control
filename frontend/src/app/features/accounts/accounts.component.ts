@@ -461,6 +461,7 @@ export class AccountsComponent implements OnInit {
     const transferData = {
       to_account_id: formValue.to_account_id,
       amount: convertedAmount,
+      original_amount: formValue.amount,
       applies_four_x_thousand: formValue.applies_four_x_thousand,
       description: formValue.description,
       date: formValue.date,
@@ -476,6 +477,7 @@ export class AccountsComponent implements OnInit {
       formValue,
       convertedAmount,
       targetCurrency,
+      originalAmount: formValue.amount,
       transferData
     });
 
