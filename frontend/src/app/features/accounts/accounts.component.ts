@@ -176,7 +176,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 
             <div class="form-group" *ngIf="shouldShowExchangeRate()">
               <label for="exchange-rate">Tasa de cambio</label>
-              <input type="number" id="exchange-rate" formControlName="exchange_rate" placeholder="Ej: 4000" min="0.01" required />
+              <input type="number" id="exchange-rate" formControlName="exchange_rate" placeholder="Ej: 4000" min="0.01" />
               <small>1 USD = {{ transferForm.get('conversion_type')?.value === 'usd_to_cop' ? 'COP' : 'USD' }}$ COP</small>
             </div>
 
@@ -303,7 +303,7 @@ export class AccountsComponent implements OnInit {
       applies_four_x_thousand: [false],
       description: [''],
       conversion_type: ['none', [Validators.required]],
-      exchange_rate: [null, [Validators.required, Validators.min(0.01)]],
+      exchange_rate: [null],
     });
     this.abonoForm = this.fb.group({
       from_account_id: [null, [Validators.required]],
@@ -451,6 +451,10 @@ export class AccountsComponent implements OnInit {
   }
 
   submitTransfer(): void {
+    // Validar tasa de cambio solo cuando se muestra el campo
+    if (this.shouldShowExchangeRate() && !this.transferForm.get('exchange_rate')?.value) {
+      return;
+    }
     if (this.transferForm.invalid) return;
     this.saving = true;
 
