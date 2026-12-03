@@ -529,8 +529,7 @@ export class InvestmentsComponent implements OnInit {
 
   formatQuantity(quantity: number): string {
     const q = Number(quantity) || 0;
-    const isInteger = Number.isInteger(q);
-    return q.toLocaleString('es-CO', { maximumFractionDigits: isInteger ? 0 : 4 });
+    return q.toLocaleString('es-CO', { maximumFractionDigits: 8 });
   }
 
   positionResult(pos: any): number {
