@@ -366,7 +366,8 @@ export class AccountsComponent implements OnInit {
     const conversionType = this.transferForm.get('conversion_type')?.value;
     const toAccountId = Number(this.transferForm.get('to_account_id')?.value);
     const toAccount = this.accounts.find(a => Number(a.id) === toAccountId);
-    const fromCurrency = this.transferForm.get('currency')?.value || 'COP';
+    const fromAccount = this.accounts.find(a => a.id === this.transferFromId);
+    const fromCurrency = fromAccount ? fromAccount.currency : 'COP';
     const toCurrency = toAccount ? toAccount.currency : 'COP';
     const show = conversionType !== 'none' && fromCurrency !== toCurrency;
     console.log('DEBUG shouldShowExchangeRate:', {
@@ -384,6 +385,7 @@ export class AccountsComponent implements OnInit {
   openTransfer(account: any): void {
     this.transferFromId = account.id;
     this.transferFromName = account.name;
+    this.transferCurrency = account.currency;
     this.transferForm.reset({
       to_account_id: null,
       amount: null,
