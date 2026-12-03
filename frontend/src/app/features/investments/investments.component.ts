@@ -311,14 +311,6 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
                 <option value="other">Otro</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="inv-currency">Moneda</label>
-              <select id="inv-currency" formControlName="currency">
-                <option value="COP">Peso colombiano (COP)</option>
-                <option value="USD">Dólar estadounidense (USD)</option>
-                <option value="other">Otro</option>
-              </select>
-            </div>
             <div class="form-group" *ngIf="investmentForm.get('type')?.value === 'land'">
               <label for="inv-target">Valor objetivo (total del terreno)</label>
               <app-currency-input id="inv-target" formControlName="target_value" placeholder="0" />
@@ -342,22 +334,12 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
             <button class="btn-close" (click)="closeTradeModal()">&times;</button>
           </div>
           <form [formGroup]="tradeForm" (ngSubmit)="onSubmitTrade()">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="trade-account">Cuenta</label>
-                <select id="trade-account" formControlName="account_id">
-                  <option value="">Seleccionar cuenta</option>
-                  <option *ngFor="let acc of accounts" [value]="acc.id">{{ acc.name }}</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="trade-currency">Moneda</label>
-                <select id="trade-currency" formControlName="currency">
-                  <option value="COP">Peso colombiano (COP)</option>
-                  <option value="USD">Dólar estadounidense (USD)</option>
-                  <option value="other">Otro</option>
-                </select>
-              </div>
+            <div class="form-group">
+              <label for="trade-account">Cuenta</label>
+              <select id="trade-account" formControlName="account_id">
+                <option value="">Seleccionar cuenta</option>
+                <option *ngFor="let acc of accounts" [value]="acc.id">{{ acc.name }}</option>
+              </select>
             </div>
             <div class="form-group" *ngIf="tradeType === 'sell' && sellLots.length > 1">
               <label for="trade-position">Posición a vender</label>
@@ -477,7 +459,6 @@ export class InvestmentsComponent implements OnInit {
       exchange: [''],
       type: ['', [Validators.required]],
       target_value: [null],
-      currency: ['COP', [Validators.required]],
     });
     this.tradeForm = this.fb.group({
       account_id: [null, [Validators.required]],
@@ -487,8 +468,6 @@ export class InvestmentsComponent implements OnInit {
       date: [todayLocal()],
       notes: [''],
       position_id: [''],
-      currency: ['COP', [Validators.required]],
-      exchange_rate: [1, [Validators.required, Validators.min(0.01)]],
     });
     this.abonoForm = this.fb.group({
       amount: [null, [Validators.required, Validators.min(0.00000001)]],
@@ -632,13 +611,9 @@ export class InvestmentsComponent implements OnInit {
   onSubmitInvestment(): void {
     if (this.investmentForm.invalid) return;
     this.saving = true;
-    const value = { ...this.investmentForm.value };
-    if (value.currency === 'other') {
-      delete value.currency;
-    }
     const request = this.editingInvestmentId
-      ? this.api.put(`/investments/${this.editingInvestmentId}`, value)
-      : this.api.post('/investments', value);
+      ? this.api.put(`/investments/${this.editingInvestmentId}`, this.investmentForm.value)
+      : this.api.post('/investments', this.investmentForm.value);
     request.subscribe({
       next: () => {
         this.loadInvestments();
@@ -704,8 +679,6 @@ export class InvestmentsComponent implements OnInit {
       ? `/investments/${this.selectedInvestment.id}/buy`
       : `/investments/${this.selectedInvestment.id}/sell`;
     const payload: any = { ...this.tradeForm.value };
-    payload.currency = payload.currency || 'COP';
-    payload.exchange_rate = payload.exchange_rate || 1;
     if (payload.position_id) {
       payload.position_id = Number(payload.position_id);
     } else {
