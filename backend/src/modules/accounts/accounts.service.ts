@@ -36,9 +36,14 @@ interface UpdateAccountDTO {
 interface TransferDTO {
   to_account_id: number;
   amount: number;
+  original_amount?: number;
   applies_four_x_thousand?: boolean;
   description?: string;
   date?: string;
+  conversion_type?: string;
+  exchange_rate?: number;
+  from_currency?: string;
+  conversion_currency?: string;
 }
 
 interface CreditCardPaymentDTO {
@@ -158,8 +163,11 @@ export class AccountsService {
     const to = await this.findById(toId, userId);
 
     const amount = Number(data.amount);
-    const tax = data.applies_four_x_thousand ? computeFourXThousandTax(amount, role) : 0;
-    const totalDebit = amount + tax;
+    const originalAmount = Number(data.original_amount) || 0;
+    const isCrossCurrency = from.currency !== to.currency;
+    const sourceDebitBase = isCrossCurrency && originalAmount > 0 ? originalAmount : amount;
+    const tax = data.applies_four_x_thousand ? computeFourXThousandTax(sourceDebitBase, role) : 0;
+    const totalDebit = sourceDebitBase + tax;
 
     if (Number(from.balance) < totalDebit) {
       throw AppError.badRequest('Insufficient balance (including 4x1000 tax)');
