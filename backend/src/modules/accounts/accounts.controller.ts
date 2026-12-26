@@ -82,7 +82,7 @@ export class AccountsController {
   async creditCardPayment(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = parseInt(req.params.id);
-      const account = await accountsService.creditCardPayment(id, req.userId!, req.body);
+      const account = await accountsService.creditCardPayment(id, req.userId!, req.body, req.userRole);
       res.json({
         success: true,
         data: account,

@@ -49,6 +49,7 @@ interface TransferDTO {
 interface CreditCardPaymentDTO {
   from_account_id: number;
   amount: number;
+  applies_four_x_thousand?: boolean;
   description?: string;
 }
 
@@ -205,7 +206,7 @@ export class AccountsService {
     });
   }
 
-  async creditCardPayment(cardId: number, userId: number, data: CreditCardPaymentDTO): Promise<Account> {
+  async creditCardPayment(cardId: number, userId: number, data: CreditCardPaymentDTO, role?: string): Promise<Account> {
     const card = await this.findById(cardId, userId);
 
     if (card.type !== 'credit_card') {
@@ -214,19 +215,21 @@ export class AccountsService {
 
     const from = await this.findById(data.from_account_id, userId);
     const amount = Number(data.amount);
+    const tax = data.applies_four_x_thousand ? computeFourXThousandTax(amount, role) : 0;
+    const totalDebit = amount + tax;
 
     if (amount <= 0) {
       throw AppError.badRequest('Amount must be greater than zero');
     }
-    if (Number(from.balance) < amount) {
-      throw AppError.badRequest('Insufficient balance');
+    if (Number(from.balance) < totalDebit) {
+      throw AppError.badRequest('Insufficient balance (including 4x1000 tax)');
     }
     if (Number(card.balance) < amount) {
       throw AppError.badRequest('Payment exceeds current card debt');
     }
 
     return transaction(async (client: PoolClient) => {
-      const newFromBalance = Number(from.balance) - amount;
+      const newFromBalance = Number(from.balance) - totalDebit;
       const newCardBalance = Number(card.balance) - amount;
 
       await execute(
@@ -242,7 +245,7 @@ export class AccountsService {
 
       await execute(
         'INSERT INTO account_movements (account_id, type, amount, balance_before, balance_after, reference_type, reference_id, description, date) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_DATE)',
-        [data.from_account_id, 'expense', amount, from.balance, newFromBalance, 'credit_card_payment', cardId, data.description || `Abono a ${card.name}`],
+        [data.from_account_id, 'expense', totalDebit, from.balance, newFromBalance, 'credit_card_payment', cardId, data.description || `Abono a ${card.name}`],
         client
       );
       await execute(

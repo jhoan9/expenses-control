@@ -40,7 +40,7 @@ import { FormBuilder, Validators } from '@angular/forms';
           </p>
           <div class="account-actions-row">
             <button class="btn-action" (click)="openMovements(account)"><app-icon name="list" /> Movimientos</button>
-            <button class="btn-action" (click)="openTransfer(account)"><app-icon name="exchange" /> Transferir</button>
+            <button class="btn-action" *ngIf="account.type !== 'credit_card'" (click)="openTransfer(account)"><app-icon name="exchange" /> Transferir</button>
             <button class="btn-action btn-card" *ngIf="account.type === 'credit_card'" (click)="openAbono(account)"><app-icon name="credit-card" /> Pagar tarjeta</button>
           </div>
         </div>
@@ -234,6 +234,17 @@ import { FormBuilder, Validators } from '@angular/forms';
               <app-currency-input id="abono-amount" formControlName="amount" placeholder="0" />
             </div>
 
+            <div class="form-group tax-box">
+              <label class="checkbox-label">
+                <input type="checkbox" formControlName="applies_four_x_thousand" />
+                <span>Aplicar 4x1000</span>
+              </label>
+              <div class="tax-preview" *ngIf="abonoFourXThousandTax > 0">
+                <span>Impuesto 4x1000: {{ formatCurrency(abonoFourXThousandTax, abonoCardCurrency) }}</span>
+                <span class="tax-total">Total a debitar: {{ formatCurrency(abonoFourXThousandTax + abonoAmount, abonoCardCurrency) }}</span>
+              </div>
+            </div>
+
             <div class="form-group">
               <label for="abono-desc">Descripción</label>
               <input id="abono-desc" formControlName="description" placeholder="Opcional" />
@@ -268,6 +279,7 @@ export class AccountsComponent implements OnInit {
   showAbonoModal = false;
   abonoCardId: number | null = null;
   abonoCardName = '';
+  abonoCardCurrency = 'COP';
   abonoForm: any;
 
   showMovementsModal = false;
@@ -308,6 +320,7 @@ export class AccountsComponent implements OnInit {
     this.abonoForm = this.fb.group({
       from_account_id: [null, [Validators.required]],
       amount: [null, [Validators.required, Validators.min(0.00000001)]],
+      applies_four_x_thousand: [false],
       description: [''],
     });
   }
@@ -325,7 +338,7 @@ export class AccountsComponent implements OnInit {
   }
 
   get transferTargets(): any[] {
-    return this.accounts.filter(a => a.id !== this.transferFromId);
+    return this.accounts.filter(a => a.id !== this.transferFromId && a.type !== 'credit_card');
   }
 
   get abonoSources(): any[] {
@@ -334,6 +347,16 @@ export class AccountsComponent implements OnInit {
 
   get transferAmount(): number {
     return Number(this.transferForm.value.amount) || 0;
+  }
+
+  get abonoAmount(): number {
+    return Number(this.abonoForm.value.amount) || 0;
+  }
+
+  get abonoFourXThousandTax(): number {
+    if (!this.abonoForm.value.applies_four_x_thousand) return 0;
+    const decimals = this.isJi01Role ? 100000000 : 100000;
+    return Math.round(this.abonoAmount * 0.004 * decimals) / decimals;
   }
 
   get fourXThousandTax(): number {
@@ -501,7 +524,8 @@ export class AccountsComponent implements OnInit {
   openAbono(account: any): void {
     this.abonoCardId = account.id;
     this.abonoCardName = account.name;
-    this.abonoForm.reset({ from_account_id: null, amount: null, description: '' });
+    this.abonoCardCurrency = account.currency || 'COP';
+    this.abonoForm.reset({ from_account_id: null, amount: null, applies_four_x_thousand: false, description: '' });
     this.showAbonoModal = true;
   }
 
@@ -513,7 +537,11 @@ export class AccountsComponent implements OnInit {
   submitAbono(): void {
     if (this.abonoForm.invalid) return;
     this.saving = true;
-    this.api.post(`/accounts/${this.abonoCardId}/abono`, this.abonoForm.value).subscribe({
+    const abonoData = {
+      ...this.abonoForm.value,
+      applies_four_x_thousand: this.abonoForm.value.applies_four_x_thousand,
+    };
+    this.api.post(`/accounts/${this.abonoCardId}/abono`, abonoData).subscribe({
       next: () => {
         this.loadAccounts();
         this.closeAbonoModal();
