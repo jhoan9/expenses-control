@@ -279,7 +279,7 @@ export class AccountsComponent implements OnInit {
   showAbonoModal = false;
   abonoCardId: number | null = null;
   abonoCardName = '';
-  abonoCardCurrency = 'COP';
+  abonoCardCurrency: 'USD' | 'COP' = 'COP';
   abonoForm: any;
 
   showMovementsModal = false;
@@ -524,7 +524,7 @@ export class AccountsComponent implements OnInit {
   openAbono(account: any): void {
     this.abonoCardId = account.id;
     this.abonoCardName = account.name;
-    this.abonoCardCurrency = account.currency || 'COP';
+    this.abonoCardCurrency = (account.currency as 'USD' | 'COP') || 'COP';
     this.abonoForm.reset({ from_account_id: null, amount: null, applies_four_x_thousand: false, description: '' });
     this.showAbonoModal = true;
   }
